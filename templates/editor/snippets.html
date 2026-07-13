@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mes snippets — PyEditor Africa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+nav{background:#161b22;border-bottom:1px solid #30363d;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:16px;font-weight:700;color:#1D9E75}
+.nav-links a{color:#8b949e;font-size:13px;text-decoration:none;padding:6px 12px;border-radius:6px}
+.nav-links a:hover{background:#21262d;color:#e6edf3}
+main{max-width:900px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;font-weight:700;margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:500;text-decoration:none}
+.btn-primary{background:#1D9E75;color:#fff}
+.btn-ghost{background:transparent;color:#8b949e;border:1px solid #30363d}
+.btn-ghost:hover{background:#21262d;color:#e6edf3}
+.snippet-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;margin-bottom:10px;display:flex;align-items:center;gap:16px}
+.snippet-icon{font-size:24px;flex-shrink:0}
+.snippet-info{flex:1;min-width:0}
+.snippet-title{font-weight:600;font-size:15px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snippet-meta{font-size:12px;color:#8b949e;display:flex;gap:14px;flex-wrap:wrap}
+.lang-badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.lang-py{background:#0d2818;color:#3fb950;border:1px solid #1a4a2a}
+.lang-js{background:#2a1f00;color:#d29922;border:1px solid #4a3800}
+.lang-bash{background:#0d1f3d;color:#58a6ff;border:1px solid #1a3a6a}
+.lang-c{background:#2a1400;color:#f0883e;border:1px solid #4a2800}
+.public-badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#0d1f3d;color:#58a6ff;border:1px solid #1a3a6a}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.empty-state{text-align:center;padding:60px;color:#8b949e}
+.empty-icon{font-size:48px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">⚡ PyEditor Africa</div>
+  <div class="nav-links">
+    <a href="/editor/">Éditeur</a>
+    <a href="/editor/public/">Galerie</a>
+    <a href="/editor/challenges/">Challenges</a>
+    <a href="/users/logout/" style="color:#f85149">Déconnexion</a>
+  </div>
+</nav>
+<main>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <h1>📁 Mes snippets</h1>
+    <a href="/editor/" class="btn btn-primary">+ Nouveau snippet</a>
+  </div>
+
+  {% for snippet in snippets %}
+  <div class="snippet-card">
+    <div class="snippet-icon">
+      {% if snippet.language == 'python' %}🐍{% elif snippet.language == 'javascript' %}⚡{% elif snippet.language == 'bash' %}🐚{% else %}⚙️{% endif %}
+    </div>
+    <div class="snippet-info">
+      <div class="snippet-title">{{ snippet.title }}</div>
+      <div class="snippet-meta">
+        <span class="lang-badge lang-{{ snippet.language }}">{{ snippet.language }}</span>
+        {% if snippet.is_public %}<span class="public-badge">🌍 Public</span>{% endif %}
+        <span>{{ snippet.updated_at|date:"d/m/Y H:i" }}</span>
+        <span>👁 {{ snippet.views_count }} vues</span>
+        {% if snippet.forks_count %}<span>🍴 {{ snippet.forks_count }} forks</span>{% endif %}
+      </div>
+    </div>
+    <div class="actions">
+      <a href="/editor/{{ snippet.id }}/" class="btn btn-primary" style="font-size:12px;padding:6px 14px">Ouvrir</a>
+      <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px"
+              onclick="copyLink('{{ snippet.id }}')">🔗</button>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-state">
+    <div class="empty-icon">📁</div>
+    <div style="font-size:16px;margin-bottom:10px">Aucun snippet sauvegardé</div>
+    <div style="font-size:13px;margin-bottom:20px">Créez votre premier snippet dans l'éditeur</div>
+    <a href="/editor/" class="btn btn-primary">Ouvrir l'éditeur</a>
+  </div>
+  {% endfor %}
+</main>
+<script>
+function copyLink(id) {
+  navigator.clipboard.writeText(window.location.origin + '/editor/' + id + '/');
+  alert('Lien copié !');
+}
+</script>
+</body>
+</html>

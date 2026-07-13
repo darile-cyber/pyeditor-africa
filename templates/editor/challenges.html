@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Challenges — PyEditor Africa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+nav{background:#161b22;border-bottom:1px solid #30363d;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:16px;font-weight:700;color:#1D9E75}
+.nav-links a{color:#8b949e;font-size:13px;text-decoration:none;padding:6px 12px;border-radius:6px}
+.nav-links a:hover{background:#21262d;color:#e6edf3}
+main{max-width:900px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;font-weight:700;margin-bottom:6px}
+.subtitle{color:#8b949e;font-size:14px;margin-bottom:28px}
+.challenge-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px 20px;margin-bottom:10px;display:flex;align-items:center;gap:16px;transition:border-color .15s;text-decoration:none;color:inherit}
+.challenge-card:hover{border-color:#1D9E75;text-decoration:none}
+.challenge-card.solved{border-color:#1a4a2a;background:#0a1f12}
+.challenge-num{width:36px;height:36px;border-radius:50%;background:#21262d;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;color:#8b949e}
+.challenge-num.solved{background:#0f6e56;color:#fff}
+.challenge-info{flex:1}
+.challenge-title{font-weight:600;font-size:15px;margin-bottom:4px}
+.challenge-desc{font-size:12px;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:500px}
+.challenge-meta{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.diff-badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.diff-debutant{background:#0d2818;color:#3fb950;border:1px solid #1a4a2a}
+.diff-intermediaire{background:#2a1f00;color:#d29922;border:1px solid #4a3800}
+.diff-avance{background:#2a0000;color:#f85149;border:1px solid #4a0000}
+.points{font-size:13px;font-weight:600;color:#d29922}
+.solved-badge{font-size:11px;background:#0d2818;color:#3fb950;border:1px solid #1a4a2a;padding:3px 10px;border-radius:20px}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.stat{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px;text-align:center}
+.stat-val{font-size:24px;font-weight:700;color:#1D9E75}
+.stat-lbl{font-size:12px;color:#8b949e;margin-top:2px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">⚡ PyEditor Africa</div>
+  <div class="nav-links">
+    <a href="/editor/">Éditeur</a>
+    <a href="/editor/public/">Galerie</a>
+    {% if user.is_authenticated %}
+    <a href="/editor/snippets/">Mes snippets</a>
+    <a href="/users/logout/" style="color:#f85149">Déco</a>
+    {% else %}
+    <a href="/users/login/">Connexion</a>
+    {% endif %}
+  </div>
+</nav>
+<main>
+  <h1>🎯 Challenges Python</h1>
+  <p class="subtitle">Résolvez des exercices avec correction automatique — gagnez des points !</p>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-val">{{ challenges.count }}</div>
+      <div class="stat-lbl">Challenges disponibles</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:#d29922">{{ solved_ids|length }}</div>
+      <div class="stat-lbl">Résolus par vous</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" style="color:#58a6ff">
+        {% if challenges.count %}{% widthratio solved_ids|length challenges.count 100 %}{% else %}0{% endif %}%
+      </div>
+      <div class="stat-lbl">Progression</div>
+    </div>
+  </div>
+
+  {% for challenge in challenges %}
+  <a href="/editor/challenges/{{ challenge.slug }}/" class="challenge-card {% if challenge.id in solved_ids %}solved{% endif %}">
+    <div class="challenge-num {% if challenge.id in solved_ids %}solved{% endif %}">
+      {% if challenge.id in solved_ids %}✓{% else %}{{ forloop.counter }}{% endif %}
+    </div>
+    <div class="challenge-info">
+      <div class="challenge-title">{{ challenge.title }}</div>
+      <div class="challenge-desc">{{ challenge.description|truncatechars:80 }}</div>
+    </div>
+    <div class="challenge-meta">
+      <span class="diff-badge diff-{{ challenge.difficulty }}">{{ challenge.get_difficulty_display }}</span>
+      <span class="points">{{ challenge.points }} pts</span>
+      {% if challenge.id in solved_ids %}<span class="solved-badge">✅ Résolu</span>{% endif %}
+    </div>
+  </a>
+  {% empty %}
+  <div style="text-align:center;padding:60px;color:#8b949e">
+    <div style="font-size:48px;margin-bottom:16px">🎯</div>
+    <div>Aucun challenge disponible pour l'instant.</div>
+  </div>
+  {% endfor %}
+</main>
+</body>
+</html>

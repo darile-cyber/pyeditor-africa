@@ -1,0 +1,87 @@
+[
+  {
+    "model": "editor.challenge",
+    "pk": 1,
+    "fields": {
+      "title": "Hello, Africa !",
+      "slug": "hello-africa",
+      "description": "Écrivez une fonction `greet(name)` qui retourne la chaîne `'Hello, [name]!'`.\n\nExemple :\n- `greet('Dakar')` → `'Hello, Dakar!'`\n- `greet('Africa')` → `'Hello, Africa!'`",
+      "language": "python",
+      "difficulty": "debutant",
+      "points": 10,
+      "starter_code": "def greet(name):\n    # Votre code ici\n    pass",
+      "solution": "def greet(name):\n    return f'Hello, {name}!'",
+      "test_code": "assert greet('Dakar') == 'Hello, Dakar!', 'Test 1 échoué'\nassert greet('Africa') == 'Hello, Africa!', 'Test 2 échoué'\nassert greet('') == 'Hello, !', 'Test 3 échoué'\nprint('✅ Tous les tests passent !')",
+      "order": 1,
+      "is_active": true
+    }
+  },
+  {
+    "model": "editor.challenge",
+    "pk": 2,
+    "fields": {
+      "title": "Somme d'une liste",
+      "slug": "somme-liste",
+      "description": "Écrivez une fonction `sum_list(numbers)` qui retourne la somme de tous les éléments d'une liste.\n\nSans utiliser la fonction `sum()` intégrée !\n\nExemple :\n- `sum_list([1, 2, 3])` → `6`\n- `sum_list([])` → `0`",
+      "language": "python",
+      "difficulty": "debutant",
+      "points": 15,
+      "starter_code": "def sum_list(numbers):\n    # Votre code ici (sans utiliser sum())\n    pass",
+      "solution": "def sum_list(numbers):\n    total = 0\n    for n in numbers:\n        total += n\n    return total",
+      "test_code": "assert sum_list([1, 2, 3]) == 6, 'Test 1 échoué'\nassert sum_list([]) == 0, 'Test 2 échoué'\nassert sum_list([-1, 1]) == 0, 'Test 3 échoué'\nassert sum_list([100]) == 100, 'Test 4 échoué'\nprint('✅ Tous les tests passent !')",
+      "order": 2,
+      "is_active": true
+    }
+  },
+  {
+    "model": "editor.challenge",
+    "pk": 3,
+    "fields": {
+      "title": "Palindrome",
+      "slug": "palindrome",
+      "description": "Écrivez une fonction `is_palindrome(s)` qui retourne `True` si la chaîne est un palindrome (se lit pareil dans les deux sens), `False` sinon.\n\nIgnorez la casse et les espaces.\n\nExemple :\n- `is_palindrome('racecar')` → `True`\n- `is_palindrome('A man a plan a canal Panama')` → `True`\n- `is_palindrome('hello')` → `False`",
+      "language": "python",
+      "difficulty": "intermediaire",
+      "points": 25,
+      "starter_code": "def is_palindrome(s):\n    # Votre code ici\n    pass",
+      "solution": "def is_palindrome(s):\n    s = s.lower().replace(' ', '')\n    return s == s[::-1]",
+      "test_code": "assert is_palindrome('racecar') == True, 'Test 1 échoué'\nassert is_palindrome('hello') == False, 'Test 2 échoué'\nassert is_palindrome('A man a plan a canal Panama') == True, 'Test 3 échoué'\nassert is_palindrome('') == True, 'Test 4 échoué'\nprint('✅ Tous les tests passent !')",
+      "order": 3,
+      "is_active": true
+    }
+  },
+  {
+    "model": "editor.challenge",
+    "pk": 4,
+    "fields": {
+      "title": "FizzBuzz",
+      "slug": "fizzbuzz",
+      "description": "Écrivez une fonction `fizzbuzz(n)` qui retourne une liste de 1 à n où :\n- Les multiples de 3 sont remplacés par `'Fizz'`\n- Les multiples de 5 sont remplacés par `'Buzz'`\n- Les multiples de 3 ET 5 sont remplacés par `'FizzBuzz'`",
+      "language": "python",
+      "difficulty": "debutant",
+      "points": 20,
+      "starter_code": "def fizzbuzz(n):\n    result = []\n    # Votre code ici\n    return result",
+      "solution": "def fizzbuzz(n):\n    result = []\n    for i in range(1, n+1):\n        if i % 15 == 0: result.append('FizzBuzz')\n        elif i % 3 == 0: result.append('Fizz')\n        elif i % 5 == 0: result.append('Buzz')\n        else: result.append(i)\n    return result",
+      "test_code": "r = fizzbuzz(15)\nassert r[2] == 'Fizz', 'Test Fizz échoué'\nassert r[4] == 'Buzz', 'Test Buzz échoué'\nassert r[14] == 'FizzBuzz', 'Test FizzBuzz échoué'\nassert r[0] == 1, 'Test nombre échoué'\nprint('✅ Tous les tests passent !')",
+      "order": 4,
+      "is_active": true
+    }
+  },
+  {
+    "model": "editor.challenge",
+    "pk": 5,
+    "fields": {
+      "title": "Tri à bulles",
+      "slug": "tri-bulles",
+      "description": "Implémentez l'algorithme de tri à bulles (bubble sort) sans utiliser la fonction `sort()` ou `sorted()` intégrée.\n\nLa fonction `bubble_sort(arr)` doit trier la liste en ordre croissant.",
+      "language": "python",
+      "difficulty": "intermediaire",
+      "points": 30,
+      "starter_code": "def bubble_sort(arr):\n    # Votre code ici (sans sort() ou sorted())\n    pass",
+      "solution": "def bubble_sort(arr):\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n-i-1):\n            if arr[j] > arr[j+1]:\n                arr[j], arr[j+1] = arr[j+1], arr[j]\n    return arr",
+      "test_code": "assert bubble_sort([64,34,25,12,22,11,90]) == [11,12,22,25,34,64,90], 'Test 1 échoué'\nassert bubble_sort([]) == [], 'Test liste vide échoué'\nassert bubble_sort([1]) == [1], 'Test 1 élément échoué'\nassert bubble_sort([3,1,2]) == [1,2,3], 'Test 3 éléments échoué'\nprint('✅ Tous les tests passent !')",
+      "order": 5,
+      "is_active": true
+    }
+  }
+]

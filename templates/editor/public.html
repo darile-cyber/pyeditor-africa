@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Galerie publique — PyEditor Africa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+nav{background:#161b22;border-bottom:1px solid #30363d;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:16px;font-weight:700;color:#1D9E75}
+.nav-links a{color:#8b949e;font-size:13px;text-decoration:none;padding:6px 12px;border-radius:6px}
+.nav-links a:hover{background:#21262d;color:#e6edf3}
+main{max-width:1100px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;font-weight:700;margin-bottom:6px}
+.subtitle{color:#8b949e;font-size:14px;margin-bottom:20px}
+.filters{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.filter-link{padding:6px 14px;border-radius:20px;border:1px solid #30363d;font-size:12px;color:#8b949e;text-decoration:none}
+.filter-link:hover,.filter-link.active{background:#21262d;color:#e6edf3;border-color:#58a6ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;transition:border-color .15s}
+.card:hover{border-color:#1D9E75}
+.card-header{padding:14px 16px;border-bottom:1px solid #21262d;display:flex;align-items:center;gap:10px}
+.card-icon{font-size:20px}
+.card-title{font-weight:600;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-preview{padding:12px 16px;font-family:'Courier New',monospace;font-size:11px;color:#8b949e;background:#0d1117;min-height:80px;max-height:100px;overflow:hidden;white-space:pre;line-height:1.5}
+.card-footer{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#8b949e}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:6px;border:none;cursor:pointer;font-size:12px;text-decoration:none}
+.btn-sm{background:#21262d;color:#e6edf3}
+.btn-sm:hover{background:#30363d}
+.btn-fork{background:#0d2818;color:#3fb950;border:1px solid #1a4a2a}
+.btn-fork:hover{background:#1a3a22}
+.author{display:flex;align-items:center;gap:4px}
+.author-avatar{width:18px;height:18px;border-radius:50%;background:#1D9E75;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff}
+.empty-state{text-align:center;padding:60px;color:#8b949e;grid-column:1/-1}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">⚡ PyEditor Africa</div>
+  <div class="nav-links">
+    <a href="/editor/">Éditeur</a>
+    {% if user.is_authenticated %}
+    <a href="/editor/snippets/">Mes snippets</a>
+    <a href="/users/logout/" style="color:#f85149">Déconnexion</a>
+    {% else %}
+    <a href="/users/login/">Connexion</a>
+    {% endif %}
+  </div>
+</nav>
+<main>
+  <h1>🌍 Galerie communautaire</h1>
+  <p class="subtitle">Snippets partagés par la communauté PyEditor Africa</p>
+
+  <div class="filters">
+    <a href="/editor/public/" class="filter-link {% if not lang_filter %}active{% endif %}">Tous</a>
+    {% for key, lang in languages.items %}
+    <a href="/editor/public/?lang={{ key }}" class="filter-link {% if lang_filter == key %}active{% endif %}">
+      {{ lang.icon }} {{ lang.name }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="grid">
+    {% for snippet in snippets %}
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">{% if snippet.language == 'python' %}🐍{% elif snippet.language == 'javascript' %}⚡{% elif snippet.language == 'bash' %}🐚{% else %}⚙️{% endif %}</div>
+        <div class="card-title">{{ snippet.title }}</div>
+        <span style="font-size:11px;color:#484f58">{{ snippet.language }}</span>
+      </div>
+      <div class="card-preview">{{ snippet.code|truncatechars:200 }}</div>
+      <div class="card-footer">
+        <div class="author">
+          <div class="author-avatar">{% if snippet.user %}{{ snippet.user.username|first|upper }}{% else %}?{% endif %}</div>
+          <span>{% if snippet.user %}{{ snippet.user.username }}{% else %}anonyme{% endif %}</span>
+          <span style="margin-left:6px">· {{ snippet.created_at|date:"d/m/Y" }}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <span style="color:#484f58">👁 {{ snippet.views_count }}</span>
+          <a href="/editor/{{ snippet.id }}/" class="btn btn-sm">Ouvrir</a>
+          <a href="/editor/fork/{{ snippet.id }}/" class="btn btn-fork">🍴 Fork</a>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <div style="font-size:48px;margin-bottom:16px">🌍</div>
+      <div style="font-size:16px;margin-bottom:8px">Aucun snippet public pour l'instant</div>
+      <div style="font-size:13px">Partagez votre premier snippet depuis l'éditeur !</div>
+    </div>
+    {% endfor %}
+  </div>
+</main>
+</body>
+</html>

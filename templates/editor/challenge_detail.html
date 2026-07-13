@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{{ challenge.title }} — PyEditor Africa</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;background:#0d1117;color:#e6edf3;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+nav{background:#161b22;border-bottom:1px solid #30363d;padding:0 16px;height:52px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.logo{font-size:15px;font-weight:700;color:#1D9E75}
+.challenge-nav-title{font-size:14px;color:#8b949e}
+.nav-links{margin-left:auto;display:flex;gap:8px}
+.nav-links a{color:#8b949e;font-size:12px;text-decoration:none;padding:5px 10px;border-radius:6px}
+.nav-links a:hover{background:#21262d;color:#e6edf3}
+.layout{display:grid;grid-template-columns:420px 1fr;flex:1;overflow:hidden}
+.desc-pane{background:#161b22;border-right:1px solid #30363d;overflow-y:auto;display:flex;flex-direction:column}
+.desc-header{padding:16px 20px;border-bottom:1px solid #30363d}
+.challenge-title{font-size:18px;font-weight:700;margin-bottom:8px}
+.challenge-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.diff-badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.diff-debutant{background:#0d2818;color:#3fb950;border:1px solid #1a4a2a}
+.diff-intermediaire{background:#2a1f00;color:#d29922;border:1px solid #4a3800}
+.diff-avance{background:#2a0000;color:#f85149;border:1px solid #4a0000}
+.points-badge{font-size:12px;color:#d29922;font-weight:600}
+.desc-body{padding:16px 20px;font-size:13px;color:#c9d1d9;line-height:1.8;flex:1}
+.desc-body code{background:#21262d;padding:1px 5px;border-radius:4px;font-family:'Courier New',monospace;color:#79c0ff;font-size:12px}
+.desc-body pre{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:12px;margin:10px 0;overflow-x:auto}
+.test-result{margin:16px 20px;padding:14px;border-radius:8px;font-size:13px;border:1px solid}
+.test-pass{background:#0d2818;border-color:#1a4a2a;color:#3fb950}
+.test-fail{background:#2a0000;border-color:#4a0000;color:#f85149}
+.test-output{font-family:'Courier New',monospace;font-size:12px;margin-top:8px;white-space:pre-wrap;word-break:break-all;color:#8b949e;max-height:150px;overflow-y:auto}
+.editor-pane{display:flex;flex-direction:column;overflow:hidden}
+.editor-toolbar{background:#161b22;border-bottom:1px solid #30363d;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:500}
+.btn-submit{background:#1D9E75;color:#fff}
+.btn-submit:hover{background:#0f6e56}
+.btn-submit:disabled{background:#1a3a2a;color:#2a6a4a;cursor:default}
+.btn-reset{background:#21262d;color:#8b949e;border:1px solid #30363d}
+.btn-reset:hover{background:#30363d;color:#e6edf3}
+.editor-wrap{flex:1;overflow:hidden}
+.CodeMirror{height:100%!important;font-family:'JetBrains Mono','Courier New',monospace!important;font-size:13px!important;line-height:1.6!important}
+.CodeMirror-scroll{overflow:auto!important}
+.shortcuts-bar{background:#161b22;border-top:1px solid #30363d;padding:5px 12px;font-size:11px;color:#484f58;flex-shrink:0}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">⚡ PyEditor</div>
+  <span style="color:#30363d">›</span>
+  <a href="/editor/challenges/" style="color:#8b949e;font-size:13px;text-decoration:none">Challenges</a>
+  <span style="color:#30363d">›</span>
+  <span class="challenge-nav-title">{{ challenge.title }}</span>
+  <div class="nav-links">
+    <a href="/editor/">Éditeur libre</a>
+    {% if user.is_authenticated %}<a href="/users/logout/" style="color:#f85149">Déco</a>{% else %}<a href="/users/login/">Connexion</a>{% endif %}
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- Description -->
+  <div class="desc-pane">
+    <div class="desc-header">
+      <div class="challenge-title">{{ challenge.title }}</div>
+      <div class="challenge-meta">
+        <span class="diff-badge diff-{{ challenge.difficulty }}">{{ challenge.get_difficulty_display }}</span>
+        <span class="points-badge">{{ challenge.points }} points</span>
+        <span style="font-size:12px;color:#8b949e">{{ challenge.language }}</span>
+      </div>
+    </div>
+    <div class="desc-body">{{ challenge.description|linebreaks }}</div>
+
+    <!-- Résultat du dernier test -->
+    {% if best_sub %}
+    <div class="test-result {% if best_sub.passed %}test-pass{% else %}test-fail{% endif %}">
+      {% if best_sub.passed %}✅ Challenge résolu !{% else %}❌ Tests non passés{% endif %}
+      <div class="test-output">{{ best_sub.test_output|truncatechars:300 }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Zone résultat dynamique -->
+    <div id="result-zone" style="margin:0 20px 16px;display:none">
+      <div class="test-result" id="result-box">
+        <div id="result-title"></div>
+        <div class="test-output" id="result-output"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Éditeur -->
+  <div class="editor-pane">
+    <div class="editor-toolbar">
+      <span style="font-size:12px;color:#8b949e;flex:1">🐍 Python · Ctrl+Entrée pour soumettre</span>
+      <button class="btn btn-reset" onclick="resetCode()">↺ Réinitialiser</button>
+      <button class="btn btn-submit" id="submit-btn" onclick="submitChallenge()">▶ Soumettre & Tester</button>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="challenge-editor">{{ challenge.starter_code }}</textarea>
+    </div>
+    <div class="shortcuts-bar">Ctrl+Entrée = Soumettre · Ctrl+/ = Commenter · Tab = Indenter</div>
+  </div>
+</div>
+
+<script>
+const CSRF          = "{{ csrf_token }}";
+const SLUG          = "{{ challenge.slug }}";
+const STARTER_CODE  = {{ challenge.starter_code|tojson|default:'""' }};
+const starterFallback = `{{ challenge.starter_code|escapejs }}`;
+
+const editor = CodeMirror.fromTextArea(document.getElementById('challenge-editor'), {
+  theme:           'dracula',
+  mode:            'python',
+  lineNumbers:     true,
+  matchBrackets:   true,
+  autoCloseBrackets: true,
+  indentUnit:      4,
+  tabSize:         4,
+  lineWrapping:    false,
+  extraKeys: {
+    "Ctrl-Enter": () => submitChallenge(),
+    "Ctrl-/":     (cm) => cm.execCommand("toggleComment"),
+    "Tab":        (cm) => cm.execCommand("insertSoftTab"),
+  }
+});
+
+function resetCode() {
+  if (confirm("Réinitialiser le code au starter code ?")) {
+    editor.setValue(starterFallback);
+  }
+}
+
+async function submitChallenge() {
+  const code = editor.getValue().trim();
+  if (!code) return;
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled   = true;
+  btn.textContent = '⏳ Test en cours…';
+
+  document.getElementById('result-zone').style.display = 'none';
+
+  try {
+    const res  = await fetch(`/editor/challenges/${SLUG}/submit/`, {
+      method:  'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':CSRF},
+      body:    JSON.stringify({code}),
+    });
+    const data = await res.json();
+
+    const box    = document.getElementById('result-box');
+    const title  = document.getElementById('result-title');
+    const output = document.getElementById('result-output');
+
+    if (data.passed) {
+      box.className   = 'test-result test-pass';
+      title.textContent = '✅ Tous les tests passent ! Challenge résolu !';
+    } else {
+      box.className   = 'test-result test-fail';
+      title.textContent = '❌ Tests non passés';
+    }
+    output.textContent = data.test_output || '';
+    document.getElementById('result-zone').style.display = 'block';
+
+  } catch (err) {
+    alert('Erreur réseau');
+  } finally {
+    btn.disabled   = false;
+    btn.textContent = '▶ Soumettre & Tester';
+  }
+}
+
+editor.refresh();
+</script>
+</body>
+</html>

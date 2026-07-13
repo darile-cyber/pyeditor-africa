@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% if snippet %}{{ snippet.title }}{% else %}Éditeur Python{% endif %} — PyEditor Africa</title>
+
+<!-- CodeMirror 5 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+
+<style>
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --border:#30363d;--text:#e6edf3;--muted:#8b949e;
+  --teal:#1D9E75;--teal2:#0f6e56;
+  --red:#f85149;--amber:#d29922;--blue:#58a6ff;--green:#3fb950;
+  --radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* Topbar */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 16px;height:52px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:10}
+.logo{font-size:16px;font-weight:700;color:var(--teal);margin-right:8px;white-space:nowrap}
+.title-input{background:transparent;border:none;color:var(--text);font-size:14px;flex:1;min-width:0;outline:none;padding:4px 8px;border-radius:var(--radius)}
+.title-input:hover{background:var(--bg3)}
+.title-input:focus{background:var(--bg3);outline:1px solid var(--border)}
+.lang-select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:var(--radius);font-size:13px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap}
+.btn-run{background:var(--teal);color:#fff;font-size:14px;padding:8px 20px}
+.btn-run:hover{background:var(--teal2)}
+.btn-run:disabled{background:#1a3a2a;color:#2a6a4a;cursor:default}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.usage-badge{font-size:11px;color:var(--muted);white-space:nowrap}
+.usage-badge span{color:var(--amber)}
+
+/* Layout principal */
+.main-layout{display:grid;grid-template-columns:1fr 420px;flex:1;overflow:hidden}
+
+/* Éditeur */
+.editor-pane{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.editor-toolbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.editor-wrap{flex:1;overflow:hidden;position:relative}
+.CodeMirror{height:100% !important;font-family:'JetBrains Mono','Fira Code','Courier New',monospace !important;font-size:14px !important;line-height:1.6 !important}
+.CodeMirror-scroll{overflow:auto !important}
+
+/* Panneau droit */
+.right-pane{display:flex;flex-direction:column;overflow:hidden}
+.pane-tabs{background:var(--bg2);border-bottom:1px solid var(--border);display:flex}
+.pane-tab{padding:9px 16px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;border:none;background:transparent}
+.pane-tab:hover{color:var(--text)}
+.pane-tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* Output */
+.output-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.output-header{background:var(--bg2);padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);font-size:12px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status-dot.running{background:var(--amber);animation:pulse 1s infinite}
+.status-dot.success{background:var(--green)}
+.status-dot.error,.status-dot.timeout{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.output-terminal{flex:1;overflow-y:auto;background:#0a0a0a;padding:14px;font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;color:#e6edf3}
+.output-terminal .out-stdout{color:#e6edf3}
+.output-terminal .out-stderr{color:#f85149}
+.output-terminal .out-meta{color:#484f58;font-size:11px;margin-top:8px;border-top:1px solid #21262d;padding-top:6px}
+.output-placeholder{color:#484f58;text-align:center;padding:40px;font-size:13px}
+
+/* Stdin */
+.stdin-wrap{border-top:1px solid var(--border);padding:10px}
+.stdin-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+textarea.stdin{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px;font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical;min-height:60px;outline:none}
+textarea.stdin:focus{border-color:var(--teal)}
+
+/* Panneau snippets */
+.snippets-pane{display:none;flex:1;overflow-y:auto;flex-direction:column}
+.snippet-item{padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.snippet-item:hover{background:var(--bg3)}
+.snippet-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.snippet-meta{font-size:11px;color:var(--muted)}
+
+/* Raccourcis */
+.shortcuts-bar{background:var(--bg2);border-top:1px solid var(--border);padding:5px 12px;display:flex;gap:16px;font-size:11px;color:var(--muted);flex-shrink:0}
+.shortcut{display:flex;align-items:center;gap:4px}
+kbd{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:1px 5px;font-size:10px;font-family:inherit}
+
+/* Toast notifications */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 16px;font-size:13px;z-index:1000;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.success{border-color:var(--teal);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="logo">⚡ PyEditor</div>
+  <input type="text" class="title-input" id="snippet-title"
+         value="{% if snippet %}{{ snippet.title }}{% else %}Sans titre{% endif %}"
+         placeholder="Nom du snippet…">
+  <select class="lang-select" id="lang-select" onchange="changeLanguage(this.value)">
+    {% for key, lang in languages.items %}
+    <option value="{{ key }}" {% if snippet and snippet.language == key %}selected{% elif not snippet and key == 'python' %}selected{% endif %}>
+      {{ lang.icon }} {{ lang.name }}
+    </option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" onclick="saveSnippet()" title="Sauvegarder (Ctrl+S)">💾 Sauvegarder</button>
+  <button class="btn btn-ghost" onclick="shareSnippet()" id="btn-share" {% if not snippet %}style="display:none"{% endif %}>🔗 Partager</button>
+  <button class="btn btn-run" id="run-btn" onclick="runCode()">▶ Exécuter</button>
+  <div class="usage-badge">Aujourd'hui : <span>{{ today_count }}</span>/{{ daily_limit }}</div>
+  {% if user.is_authenticated %}
+    <a href="/users/logout/" style="color:var(--muted);font-size:12px;text-decoration:none">{{ user.username }}</a>
+  {% else %}
+    <a href="/users/login/" style="color:var(--teal);font-size:12px">Connexion</a>
+  {% endif %}
+</div>
+
+<!-- Layout principal -->
+<div class="main-layout">
+
+  <!-- Éditeur CodeMirror -->
+  <div class="editor-pane">
+    <div class="editor-toolbar">
+      <span id="lang-label">🐍 Python 3.11</span>
+      <span style="margin-left:auto">Ctrl+/ = Commenter · Ctrl+S = Sauvegarder · Ctrl+Entrée = Exécuter</span>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="code-editor">{% if snippet %}{{ snippet.code }}{% else %}# Chargement...{% endif %}</textarea>
+    </div>
+  </div>
+
+  <!-- Panneau droit -->
+  <div class="right-pane">
+    <div class="pane-tabs">
+      <button class="pane-tab active" onclick="showPane('output', this)">Output</button>
+      <button class="pane-tab" onclick="showPane('stdin', this)">Entrée (stdin)</button>
+      <button class="pane-tab" onclick="showPane('history', this)">Historique</button>
+    </div>
+
+    <!-- Output -->
+    <div id="pane-output" class="output-wrap">
+      <div class="output-header">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text" style="color:var(--muted)">Prêt à exécuter</span>
+        <span id="duration-text" style="margin-left:auto;color:var(--muted)"></span>
+        <button class="btn btn-ghost" style="padding:3px 8px;font-size:11px" onclick="clearOutput()">Effacer</button>
+      </div>
+      <div class="output-terminal" id="output-terminal">
+        <div class="output-placeholder">▶ Cliquez sur "Exécuter" ou appuyez sur Ctrl+Entrée</div>
+      </div>
+      <div class="stdin-wrap" id="stdin-section" style="display:none">
+        <div class="stdin-label">Entrée standard (stdin) :</div>
+        <textarea class="stdin" id="stdin-input" placeholder="Données d'entrée pour input()…"></textarea>
+      </div>
+    </div>
+
+    <!-- Stdin (onglet dédié) -->
+    <div id="pane-stdin" style="display:none;flex:1;padding:14px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+        Entrez les données que votre programme va lire avec <code style="color:var(--blue)">input()</code>
+      </div>
+      <textarea class="stdin" id="stdin-main" style="min-height:200px;width:100%" placeholder="Ligne 1&#10;Ligne 2&#10;…"></textarea>
+    </div>
+
+    <!-- Historique -->
+    <div id="pane-history" style="display:none;flex:1;overflow-y:auto">
+      {% for exec in recent_execs %}
+      <div class="snippet-item" onclick="loadExecution('{{ exec.code|escapejs }}', '{{ exec.language }}')">
+        <div class="snippet-title">
+          <span style="color:{% if exec.status == 'success' %}var(--green){% else %}var(--red){% endif %}">●</span>
+          {{ exec.language }} — {{ exec.created_at|date:"H:i:s" }}
+        </div>
+        <div class="snippet-meta">{{ exec.duration_display }} · {{ exec.code|truncatechars:60 }}</div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">Aucune exécution récente</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Barre de raccourcis -->
+<div class="shortcuts-bar">
+  <span class="shortcut"><kbd>Ctrl</kbd><kbd>↵</kbd> Exécuter</span>
+  <span class="shortcut"><kbd>Ctrl</kbd><kbd>S</kbd> Sauvegarder</span>
+  <span class="shortcut"><kbd>Ctrl</kbd><kbd>/</kbd> Commenter</span>
+  <span class="shortcut"><kbd>Ctrl</kbd><kbd>Z</kbd> Annuler</span>
+  <span style="margin-left:auto">
+    <a href="/editor/challenges/" style="color:var(--teal);font-size:11px">🎯 Challenges</a> ·
+    <a href="/editor/public/" style="color:var(--teal);font-size:11px">🌍 Galerie</a>
+    {% if user.is_authenticated %} · <a href="/editor/snippets/" style="color:var(--teal);font-size:11px">📁 Mes snippets</a>{% endif %}
+  </span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CSRF   = "{{ csrf_token }}";
+const LANGS  = {{ default_code|safe }};
+const SNIPPET_ID = "{% if snippet %}{{ snippet.id }}{% endif %}";
+let currentSnippetId = SNIPPET_ID || null;
+let isRunning = false;
+
+// ── CodeMirror init ───────────────────────────────────────────────────────────
+const modeMap = {python:'python',javascript:'javascript',bash:'shell',c:'text/x-csrc'};
+
+const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+  theme:           'dracula',
+  lineNumbers:     true,
+  matchBrackets:   true,
+  autoCloseBrackets: true,
+  indentUnit:      4,
+  tabSize:         4,
+  indentWithTabs:  false,
+  lineWrapping:    false,
+  mode:            'python',
+  extraKeys: {
+    "Ctrl-Enter": () => runCode(),
+    "Ctrl-/":     (cm) => cm.execCommand("toggleComment"),
+    "Ctrl-S":     () => { saveSnippet(); return false; },
+    "Tab":        (cm) => cm.execCommand("insertSoftTab"),
+  }
+});
+
+// Code par défaut si pas de snippet
+if (!SNIPPET_ID) {
+  editor.setValue(LANGS['python'] || '# Votre code ici\nprint("Hello!")');
+}
+
+// ── Changer de langage ────────────────────────────────────────────────────────
+const langLabels = {
+  python:'🐍 Python 3.11', javascript:'⚡ JavaScript',
+  bash:'🐚 Bash', c:'⚙️ C'
+};
+
+function changeLanguage(lang) {
+  editor.setOption('mode', modeMap[lang] || 'python');
+  document.getElementById('lang-label').textContent = langLabels[lang] || lang;
+  if (!SNIPPET_ID) {
+    editor.setValue(LANGS[lang] || '');
+  }
+}
+
+// ── Exécution ─────────────────────────────────────────────────────────────────
+async function runCode() {
+  if (isRunning) return;
+  const code = editor.getValue().trim();
+  if (!code) { showToast('Le code est vide', 'error'); return; }
+
+  const lang  = document.getElementById('lang-select').value;
+  const stdin = document.getElementById('stdin-main').value ||
+                document.getElementById('stdin-input').value;
+
+  isRunning = true;
+  const runBtn = document.getElementById('run-btn');
+  runBtn.disabled   = true;
+  runBtn.textContent = '⏳ Exécution…';
+
+  setStatus('running', 'Exécution en cours…');
+  document.getElementById('output-terminal').innerHTML =
+    '<div style="color:#8b949e">⏳ Exécution en cours…</div>';
+
+  try {
+    const res  = await fetch('/editor/execute/', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':CSRF},
+      body: JSON.stringify({code, language: lang, stdin}),
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      setStatus('error', data.error);
+      renderOutput('', data.error, null, null);
+    } else {
+      const status = data.status;
+      setStatus(status, getStatusLabel(status), data.duration_ms);
+      renderOutput(data.stdout, data.stderr, data.exit_code, data.duration_ms);
+
+      // Update usage counter
+      const badge = document.querySelector('.usage-badge span');
+      if (badge) badge.textContent = parseInt(badge.textContent) + 1;
+    }
+  } catch (err) {
+    setStatus('error', 'Erreur réseau');
+    renderOutput('', 'Erreur de connexion au serveur', null, null);
+  } finally {
+    isRunning = false;
+    runBtn.disabled   = false;
+    runBtn.textContent = '▶ Exécuter';
+  }
+}
+
+function renderOutput(stdout, stderr, exitCode, durationMs) {
+  const term = document.getElementById('output-terminal');
+  let html   = '';
+
+  if (stdout) {
+    html += `<div class="out-stdout">${escapeHtml(stdout)}</div>`;
+  }
+  if (stderr) {
+    html += `<div class="out-stderr">${escapeHtml(stderr)}</div>`;
+  }
+  if (!stdout && !stderr) {
+    html += '<div style="color:#484f58;font-style:italic">(aucune sortie)</div>';
+  }
+  if (exitCode !== null) {
+    const dur = durationMs ? ` · ${durationMs < 1000 ? durationMs+'ms' : (durationMs/1000).toFixed(2)+'s'}` : '';
+    html += `<div class="out-meta">Exit code: ${exitCode}${dur}</div>`;
+  }
+  term.innerHTML = html;
+  term.scrollTop = term.scrollHeight;
+}
+
+function setStatus(status, text, durationMs) {
+  const dot  = document.getElementById('status-dot');
+  const txt  = document.getElementById('status-text');
+  const dur  = document.getElementById('duration-text');
+  dot.className = 'status-dot ' + status;
+  txt.textContent = text;
+  txt.style.color = status === 'success' ? 'var(--green)' :
+                    status === 'error' || status === 'timeout' ? 'var(--red)' :
+                    status === 'running' ? 'var(--amber)' : 'var(--muted)';
+  if (durationMs) {
+    dur.textContent = durationMs < 1000 ? durationMs+'ms' : (durationMs/1000).toFixed(2)+'s';
+  }
+}
+
+function getStatusLabel(status) {
+  return {success:'✅ Succès',error:'❌ Erreur',timeout:'⏱ Timeout',killed:'🔴 Tué'}[status] || status;
+}
+
+function clearOutput() {
+  document.getElementById('output-terminal').innerHTML =
+    '<div class="output-placeholder">▶ Cliquez sur "Exécuter" ou Ctrl+Entrée</div>';
+  document.getElementById('status-dot').className = 'status-dot';
+  document.getElementById('status-text').textContent = 'Prêt';
+  document.getElementById('duration-text').textContent = '';
+}
+
+// ── Sauvegarde ────────────────────────────────────────────────────────────────
+async function saveSnippet() {
+  const code  = editor.getValue();
+  const lang  = document.getElementById('lang-select').value;
+  const title = document.getElementById('snippet-title').value || 'Sans titre';
+
+  const res  = await fetch('/editor/save/', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json','X-CSRFToken':CSRF},
+    body: JSON.stringify({
+      code, language: lang, title,
+      snippet_id: currentSnippetId,
+      is_public: false,
+    }),
+  });
+  const data = await res.json();
+  if (data.saved) {
+    currentSnippetId = data.snippet_id;
+    document.getElementById('btn-share').style.display = '';
+    history.replaceState(null, '', '/editor/' + data.snippet_id + '/');
+    showToast('✓ Sauvegardé', 'success');
+  }
+}
+
+function shareSnippet() {
+  const url = window.location.origin + '/editor/' + currentSnippetId + '/';
+  navigator.clipboard.writeText(url).then(() => showToast('🔗 Lien copié !', 'success'));
+}
+
+// ── Onglets ───────────────────────────────────────────────────────────────────
+function showPane(name, btn) {
+  document.querySelectorAll('.pane-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-output').style.display  = name === 'output'  ? 'flex' : 'none';
+  document.getElementById('pane-stdin').style.display   = name === 'stdin'   ? 'flex' : 'none';
+  document.getElementById('pane-history').style.display = name === 'history' ? 'block': 'none';
+}
+
+function loadExecution(code, lang) {
+  editor.setValue(code);
+  const sel = document.getElementById('lang-select');
+  sel.value = lang;
+  changeLanguage(lang);
+  showPane('output', document.querySelector('.pane-tab'));
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent  = msg;
+  t.className    = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Init
+changeLanguage(document.getElementById('lang-select').value);
+editor.refresh();
+</script>
+</body>
+</html>
