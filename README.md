@@ -1,4 +1,4 @@
-# PyEditor Africa — Éditeur de code en ligne avec sandbox Docker
+# PyEditor Éditeur de code en ligne avec sandbox Docker
 
 ## Installation rapide
 
@@ -98,7 +98,7 @@ code_editor/
 | Bash       | bash        | outils système       |
 | C          | gcc → exec  | stdlib               |
 
-## Pricing suggéré
+## Prix suggéré
 
 | Plan     | Prix       | Exécutions/jour |
 |----------|-----------|-----------------|
